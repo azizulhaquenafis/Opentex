@@ -1,0 +1,11 @@
+SwiftLaTeX, copyright SwiftLab and contributors
+Engine release v20022022 (20 February 2022)
+https://github.com/SwiftLaTeX/SwiftLaTeX/releases/tag/v20022022
+Corresponding source: https://github.com/SwiftLaTeX/SwiftLaTeX/tree/v20022022
+The distributed swiftlatex*.js and swiftlatex*.wasm files are unmodified.
+The accompanying LICENSE is the SwiftLaTeX distribution license.
+
+starter.zip contains the TeX format, packages, maps, and font resources
+used by the bundled example documents. Files were retrieved from
+https://texlive.texlyre.org/ and retain their original licenses.
+TeX Live license information: https://tug.org/texlive/copying.html

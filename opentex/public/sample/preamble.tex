@@ -1,0 +1,17 @@
+\usepackage[paperwidth=162mm,paperheight=212mm,
+  left=14mm,right=14mm,top=14mm,bottom=14mm]{geometry}
+\usepackage{amsmath,graphicx,xcolor}
+\definecolor{ink}{HTML}{262623}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\abovedisplayskip}{8pt}
+\makeatletter
+\renewcommand{\maketitle}{%
+  {\sffamily\fontsize{7.5}{10}\selectfont
+    R E S E A R C H\ \ N O T E S\hfill NO.\ 01}\par
+  \vspace{3pt}\hrule\vspace{17pt}
+  {\fontsize{30}{34}\selectfont\bfseries\@title\par}
+  \vspace{5pt}{\itshape\@author\par}\vspace{6pt}}
+\renewcommand\section{\@startsection{section}{1}{0pt}
+  {12pt}{5pt}{\normalfont\large\bfseries}}
+\makeatother

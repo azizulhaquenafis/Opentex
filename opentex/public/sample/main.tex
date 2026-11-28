@@ -1,0 +1,32 @@
+% Research notes · Signal processing
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{The Fourier Series}
+\author{OpenTeX Research Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+A periodic signal can be expressed as a sum of
+simple oscillations. The Fourier series gives us
+a way to describe these signals in terms of
+their fundamental frequency and its harmonics.
+
+\section{Harmonic synthesis}
+For a function with period $2\pi$, the series
+takes the form
+\begin{equation}
+  f(x) = \frac{a_0}{2} + \sum_{n=1}^{\infty}
+  \bigl(a_n \cos nx + b_n \sin nx\bigr).
+\end{equation}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/wave.pdf}
+  \caption{A fundamental wave and its harmonic sum.}
+\end{figure}
+
+\end{document}

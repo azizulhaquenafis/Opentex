@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1e2530" />
+    <title>Your Projects — OpenTeX</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body class="view-dashboard">
+    <!-- =========================================================
+         VIEW 1: OVERLEAF PROJECTS HOME DASHBOARD (First Page!)
+         ========================================================= -->
+    <div id="dashboard-view" class="dashboard-view">
+      <!-- Dashboard Left Sidebar -->
+      <aside id="dash-sidebar" class="dash-sidebar" aria-label="Projects navigation">
+        <div class="dash-brand">
+          <button class="dash-brand-btn" data-act="go-home" aria-label="OpenTeX Home">
+            <img src="/mark.svg" alt="" />
+            <div>
+              <strong>OpenTeX</strong>
+              <small>Local &amp; Cloud LaTeX</small>
+            </div>
+          </button>
+          <button
+            class="tb-btn icon-only dash-close-mobile"
+            data-act="toggle-dash-sidebar"
+            aria-label="Close navigation"
+          >
+            <i data-i="x" data-size="16"></i>
+          </button>
+        </div>
+
+        <nav class="dash-nav">
+          <button class="dash-nav-item active" data-dash-filter="all">
+            <i data-i="allprojects" data-size="16"></i>
+            <span>All projects</span>
+            <span class="dash-count" id="count-all">0</span>
+          </button>
+          <button class="dash-nav-item" data-dash-filter="workspace">
+            <i data-i="user" data-size="16"></i>
+            <span>Your workspace</span>
+          </button>
+          <button class="dash-nav-item" data-dash-filter="archived">
+            <i data-i="archive" data-size="16"></i>
+            <span>Archive</span>
+            <span class="dash-count" id="count-archived" hidden>0</span>
+          </button>
+
+          <div class="dash-nav-sep"></div>
+
+          <div class="dash-tags-head">
+            <span>Tags</span>
+            <button
+              class="tb-btn icon-only"
+              data-act="dash-new-tag"
+              title="New tag"
+              aria-label="New tag"
+            >
+              <i data-i="plus" data-size="14"></i>
+            </button>
+          </div>
+          <div id="dash-tags-list" class="dash-tags-list"></div>
+
+          <div class="dash-nav-sep"></div>
+
+          <button class="dash-nav-item" data-dash-filter="trashed">
+            <i data-i="trash" data-size="16"></i>
+            <span>Trash</span>
+            <span class="dash-count" id="count-trashed" hidden>0</span>
+          </button>
+        </nav>
+
+        <!-- Account & Google Cloud Sync Card (Bottom of Sidebar) -->
+        <div class="dash-account" id="dash-account"></div>
+      </aside>
+
+      <div
+        id="dash-shade"
+        class="dash-shade"
+        data-act="toggle-dash-sidebar"
+        hidden
+      ></div>
+
+      <!-- Dashboard Main Content -->
+      <div class="dash-main">
+        <header class="dash-topbar">
+          <div class="dash-topbar-left">
+            <button
+              class="tb-btn icon-only dash-menu-mobile"
+              data-act="toggle-dash-sidebar"
+              aria-label="Open navigation"
+            >
+              <i data-i="menu" data-size="18"></i>
+            </button>
+            <span class="dash-mobile-brand">OpenTeX</span>
+          </div>
+          <div class="dash-topbar-right">
+            <button class="dash-top-link" data-act="dash-templates">
+              <i data-i="templates" data-size="15"></i>
+              <span>Templates</span>
+            </button>
+            <button class="dash-top-link" data-act="import-zip-project">
+              <i data-i="upload" data-size="15"></i>
+              <span>Upload .zip</span>
+            </button>
+            <div id="dash-google-top" class="dash-google-top"></div>
+          </div>
+        </header>
+
+        <div class="dash-content">
+          <!-- Dismissible Overleaf-style Cloud Sync Banner -->
+          <div id="dash-sync-banner" class="dash-sync-banner">
+            <div class="dash-banner-left">
+              <span class="dash-banner-icon"><i data-i="info" data-size="16"></i></span>
+              <p>
+                <strong>Cloud Sync with Google:</strong> Sign in with your Google
+                account to automatically save and access all your LaTeX projects
+                across devices and accounts.
+              </p>
+            </div>
+            <div class="dash-banner-actions">
+              <button class="google-pill-btn" data-act="google-signin">
+                <i data-i="google" data-size="15"></i>
+                <span>Sign in with Google</span>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="dismiss-sync-banner"
+                title="Dismiss"
+                aria-label="Dismiss banner"
+              >
+                <i data-i="x" data-size="15"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section Heading Row -->
+          <div class="dash-heading-row">
+            <h1 id="dash-heading">All projects</h1>
+            <div class="dash-plan-info">
+              <span id="dash-cloud-badge" class="cloud-badge local">
+                <i data-i="cloudoff" data-size="13"></i>
+                <span>Local storage</span>
+              </span>
+              <button
+                id="dash-empty-trash"
+                class="btn-ghost danger-text"
+                data-act="empty-trash"
+                hidden
+              >
+                <i data-i="trash" data-size="14"></i>
+                <span>Empty Trash</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search + Green Pill New Project Button (Exact Overleaf Layout) -->
+          <div class="dash-controls-row">
+            <div class="dash-search-wrap">
+              <i data-i="search" data-size="15"></i>
+              <input
+                id="dash-search"
+                type="search"
+                placeholder="Search in all projects…"
+                aria-label="Search in all projects"
+              />
+            </div>
+
+            <div class="new-proj-wrap">
+              <button
+                id="dash-new-project-btn"
+                class="new-proj-pill"
+                data-act="toggle-new-project-menu"
+                aria-expanded="false"
+              >
+                <span>New project</span>
+                <i data-i="down" data-size="14"></i>
+              </button>
+              <div id="new-project-menu" class="new-project-menu" hidden>
+                <button class="npm-item" data-new-template="blank">
+                  <i data-i="blank" data-size="15"></i>
+                  <div>
+                    <strong>Blank project</strong>
+                    <small>Clean LaTeX article starter</small>
+                  </div>
+                </button>
+                <button class="npm-item" data-new-template="ieee">
+                  <i data-i="book" data-size="15"></i>
+                  <div>
+                    <strong>Academic paper</strong>
+                    <small>Two-column paper with math &amp; table</small>
+                  </div>
+                </button>
+                <button class="npm-item" data-new-template="bangla">
+                  <i data-i="tex" data-size="15"></i>
+                  <div>
+                    <strong>বাংলা · Bangla XeLaTeX</strong>
+                    <small>Preconfigured Noto Serif Bengali</small>
+                  </div>
+                </button>
+                <button class="npm-item" data-new-template="sample">
+                  <i data-i="logs" data-size="15"></i>
+                  <div>
+                    <strong>Signal analysis sample</strong>
+                    <small>Fourier series with vector figure</small>
+                  </div>
+                </button>
+                <div class="ctx-sep"></div>
+                <button class="npm-item" data-act="import-zip-project">
+                  <i data-i="zip" data-size="15"></i>
+                  <div>
+                    <strong>Upload project (.zip)</strong>
+                    <small>Import an existing Overleaf ZIP</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bulk Actions Bar (appears when checkboxes selected) -->
+          <div id="dash-bulk-bar" class="dash-bulk-bar" hidden>
+            <span id="dash-bulk-count">0 selected</span>
+            <div class="dash-bulk-actions" id="dash-bulk-actions"></div>
+          </div>
+
+          <!-- Overleaf Projects Table -->
+          <div class="dash-table-wrap">
+            <table class="dash-table" aria-label="Projects list">
+              <thead>
+                <tr>
+                  <th class="col-check">
+                    <input
+                      type="checkbox"
+                      id="dash-select-all"
+                      aria-label="Select all projects"
+                    />
+                  </th>
+                  <th class="col-title">
+                    <button class="sort-btn" data-sort="name">
+                      <span>Title</span>
+                      <span class="sort-ind" id="sort-name"></span>
+                    </button>
+                  </th>
+                  <th class="col-owner">Owner</th>
+                  <th class="col-modified">
+                    <button class="sort-btn active" data-sort="updatedAt">
+                      <span>Last modified</span>
+                      <span class="sort-ind" id="sort-updatedAt">↓</span>
+                    </button>
+                  </th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dash-tbody"></tbody>
+            </table>
+            <div id="dash-empty" class="dash-empty" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 2: OVERLEAF 3-PANE IDE EDITOR
+         ========================================================= -->
+    <div id="editor-view" class="editor-view" hidden>
+      <!-- Overleaf-style Top Navbar -->
+      <header id="topbar">
+        <div class="topbar-left">
+          <button
+            class="top-btn icon-only"
+            data-act="go-home"
+            title="Back to All Projects"
+            aria-label="Back to All Projects"
+          >
+            <i data-i="home" data-size="16"></i>
+          </button>
+          <button
+            class="top-btn menu-trigger"
+            data-act="menu"
+            aria-label="Open menu"
+          >
+            <img class="brand-mark" src="/mark.svg" alt="" />
+            <span>Menu</span>
+            <i data-i="down" data-size="13"></i>
+          </button>
+        </div>
+
+        <div class="topbar-center">
+          <div id="project-name-wrap" class="project-name-wrap">
+            <button
+              id="project-name-btn"
+              class="project-name-btn"
+              data-act="rename-project-inline"
+              title="Click to rename project"
+            >
+              <span id="title">Signal analysis</span>
+              <i data-i="rename" data-size="13"></i>
+            </button>
+            <input
+              id="project-name-input"
+              class="project-name-input"
+              maxlength="80"
+              hidden
+              aria-label="Rename project"
+            />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span id="save" class="save-pill" title="Save & sync status">
+            <i data-i="checkcircle" data-size="13"></i>
+            <span>Saved</span>
+          </span>
+          <div class="layout-group" role="group" aria-label="Workspace layout">
+            <button
+              class="layout-btn"
+              data-act="layout-editor"
+              title="Editor only"
+            >
+              Editor
+            </button>
+            <button
+              class="layout-btn active"
+              data-act="layout-split"
+              title="Split view"
+            >
+              Split
+            </button>
+            <button class="layout-btn" data-act="layout-pdf" title="PDF only">
+              PDF
+            </button>
+          </div>
+          <button
+            class="top-btn"
+            data-act="export"
+            title="Download source (.zip)"
+          >
+            <i data-i="zip" data-size="14"></i>
+            <span class="hide-sm">ZIP</span>
+          </button>
+          <button
+            id="editor-account-btn"
+            class="top-btn editor-account-btn"
+            data-act="account-menu"
+            title="Google account & cloud sync"
+          >
+            <i data-i="google" data-size="14"></i>
+            <span class="hide-sm">Sign in</span>
+          </button>
+          <button
+            class="top-btn icon-only"
+            data-act="keys"
+            title="Keyboard shortcuts"
+            aria-label="Keyboard shortcuts"
+          >
+            <i data-i="keyboard" data-size="16"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Pane Tabs -->
+      <nav class="mobile-views" aria-label="Workspace views">
+        <button data-act="mobile-files">Files</button>
+        <button data-act="mobile-editor" class="active">Editor</button>
+        <button data-act="mobile-pdf">PDF</button>
+      </nav>
+
+      <!-- Main 3-Pane Overleaf Workspace -->
+      <div id="workspace">
+        <!-- Left File Tree & Outline Panel -->
+        <aside id="sidebar" aria-label="Project files">
+          <div id="tree-toolbar" class="tree-toolbar">
+            <div class="tree-actions">
+              <button
+                class="tree-btn"
+                data-act="new-file"
+                title="New file"
+                aria-label="New file"
+              >
+                <i data-i="newfile" data-size="15"></i>
+              </button>
+              <button
+                class="tree-btn"
+                data-act="new-folder"
+                title="New folder"
+                aria-label="New folder"
+              >
+                <i data-i="newfolder" data-size="15"></i>
+              </button>
+              <button
+                class="tree-btn"
+                data-act="upload-modal"
+                title="Upload files or ZIP"
+                aria-label="Upload files"
+              >
+                <i data-i="upload" data-size="15"></i>
+              </button>
+              <button
+                class="tree-btn"
+                data-act="toggle-filter"
+                title="Filter files"
+                aria-label="Filter files"
+              >
+                <i data-i="search" data-size="14"></i>
+              </button>
+            </div>
+            <button
+              class="tree-btn"
+              data-act="toggle-sidebar"
+              title="Hide file tree"
+              aria-label="Hide file tree"
+            >
+              <i data-i="left" data-size="15"></i>
+            </button>
+          </div>
+
+          <div id="file-filter-wrap" class="file-filter-wrap" hidden>
+            <input
+              id="file-filter"
+              type="search"
+              placeholder="Filter files…"
+              aria-label="Filter files"
+            />
+          </div>
+
+          <div id="file-tree-wrap" class="file-tree-wrap">
+            <div id="root-drop" class="root-drop" hidden>
+              Drop here to move to project root
+            </div>
+            <div id="files" class="file-tree" role="tree"></div>
+            <div id="tree-drop-overlay" class="tree-drop-overlay" hidden>
+              <i data-i="upload" data-size="22"></i>
+              <span>Drop files to upload</span>
+            </div>
+          </div>
+
+          <div id="outline-panel" class="outline-panel">
+            <button
+              class="outline-header"
+              data-act="toggle-outline"
+              aria-expanded="true"
+            >
+              <span class="outline-caret" id="outline-caret">
+                <i data-i="down" data-size="13"></i>
+              </span>
+              <span>File outline</span>
+            </button>
+            <div id="outline" class="outline-list"></div>
+          </div>
+        </aside>
+
+        <!-- Left Splitter (File Tree | Editor) -->
+        <div
+          id="split-left"
+          class="splitter splitter-left"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize file tree"
+        >
+          <button
+            class="splitter-toggle"
+            data-act="toggle-sidebar"
+            title="Toggle file tree"
+            aria-label="Toggle file tree"
+          >
+            <i data-i="left" data-size="12"></i>
+          </button>
+        </div>
+
+        <!-- Center Code Editor Pane -->
+        <section id="editor-pane" class="pane editor-pane">
+          <div id="editor-toolbar" class="pane-toolbar editor-toolbar">
+            <div class="toolbar-left">
+              <button
+                id="expand-sidebar-btn"
+                class="tb-btn icon-only show-when-collapsed"
+                data-act="toggle-sidebar"
+                title="Show file tree"
+                aria-label="Show file tree"
+              >
+                <i data-i="panel" data-size="15"></i>
+              </button>
+              <div class="mode-pills">
+                <span class="mode-pill active">
+                  <i data-i="code" data-size="13"></i>
+                  Code Editor
+                </span>
+              </div>
+              <span
+                id="active-file-badge"
+                class="active-file-badge"
+                title="Current file"
+              >
+                main.tex
+              </span>
+            </div>
+
+            <div class="toolbar-right editor-fmt-bar" id="editor-fmt-bar">
+              <button
+                class="tb-btn icon-only"
+                data-act="undo"
+                title="Undo (Ctrl/⌘Z)"
+              >
+                <i data-i="undo" data-size="15"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="redo"
+                title="Redo (Ctrl/⌘Shift+Z)"
+              >
+                <i data-i="redo" data-size="15"></i>
+              </button>
+              <span class="tb-sep"></span>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-bold"
+                title="Bold (\textbf{})"
+              >
+                <i data-i="bold" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-italic"
+                title="Italic (\textit{})"
+              >
+                <i data-i="italic" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-math"
+                title="Inline math ($...$)"
+              >
+                <i data-i="math" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn text-btn"
+                data-act="fmt-eq"
+                title="Insert equation block"
+              >
+                Eq
+              </button>
+              <span class="tb-sep"></span>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-section"
+                title="Insert \section{}"
+              >
+                <i data-i="hash" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-ul"
+                title="Bulleted list (itemize)"
+              >
+                <i data-i="ul" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-ol"
+                title="Numbered list (enumerate)"
+              >
+                <i data-i="ol" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-figure"
+                title="Insert figure"
+              >
+                <i data-i="image" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-table"
+                title="Insert table"
+              >
+                <i data-i="table" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="fmt-cite"
+                title="Insert citation (\cite{})"
+              >
+                <i data-i="cite" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn text-btn"
+                data-act="fmt-comment"
+                title="Toggle comment (% · Ctrl/⌘/)"
+              >
+                %
+              </button>
+              <span class="tb-sep"></span>
+              <button
+                class="tb-btn icon-only"
+                data-act="format-fix"
+                title="Auto-format & fix for XeLaTeX (Shift+Alt+F)"
+              >
+                <i data-i="autofix" data-size="14"></i>
+              </button>
+              <button
+                class="tb-btn icon-only"
+                data-act="find"
+                title="Find and replace (Ctrl/⌘F)"
+              >
+                <i data-i="search" data-size="15"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="editor-toast" class="editor-toast" role="status" hidden></div>
+          <div id="editor"></div>
+          <div id="asset-viewer" class="asset-viewer" hidden></div>
+        </section>
+
+        <!-- Right Splitter (Editor | PDF) -->
+        <div
+          id="split-right"
+          class="splitter splitter-right"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize editor and PDF preview"
+        >
+          <div class="splitter-pills">
+            <button
+              class="splitter-toggle"
+              data-act="collapse-editor"
+              title="Expand PDF"
+              aria-label="Expand PDF"
+            >
+              <i data-i="left" data-size="12"></i>
+            </button>
+            <button
+              class="splitter-toggle"
+              data-act="collapse-pdf"
+              title="Expand Editor"
+              aria-label="Expand Editor"
+            >
+              <i data-i="right" data-size="12"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right PDF Preview & Logs Pane -->
+        <section id="preview-pane" class="pane preview-pane">
+          <div id="pdf-toolbar" class="pane-toolbar pdf-toolbar">
+            <div class="toolbar-left">
+              <div class="recompile-group">
+                <button
+                  id="compile"
+                  class="recompile-btn"
+                  data-act="compile"
+                  title="Recompile"
+                >
+                  <i data-i="refresh" data-size="14"></i>
+                  <span class="recompile-label">Recompile</span>
+                </button>
+                <button
+                  id="compile-menu-btn"
+                  class="recompile-caret"
+                  data-act="compile-menu"
+                  aria-label="Compile options"
+                  aria-expanded="false"
+                  title="Compile options"
+                >
+                  <i data-i="down" data-size="13"></i>
+                </button>
+
+                <!-- Overleaf Recompile Popover -->
+                <div id="compile-popover" class="compile-popover" hidden>
+                  <div class="popover-row">
+                    <div>
+                      <div class="popover-title">Auto Compile</div>
+                      <div class="popover-sub">
+                        Compile automatically after edits
+                      </div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="popover-autocompile" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div class="popover-row">
+                    <div>
+                      <div class="popover-title">Fast [draft] mode</div>
+                      <div class="popover-sub">
+                        Single pass for rapid editing
+                      </div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="popover-fastdraft" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div class="popover-row">
+                    <div>
+                      <div class="popover-title">Stop on first error</div>
+                      <div class="popover-sub">
+                        Off shows all errors &amp; renders PDF
+                      </div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="popover-stoponerror" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div class="popover-sep"></div>
+                  <button class="popover-item" data-act="compile-fresh">
+                    <i data-i="scratch" data-size="14"></i>
+                    <span>Recompile from scratch</span>
+                  </button>
+                  <div class="popover-sep"></div>
+                  <div class="popover-meta">
+                    <span>Shortcut</span>
+                    <kbd id="compile-shortcut-hint">Ctrl+S</kbd>
+                  </div>
+                  <div class="popover-meta">
+                    <span>Engine</span>
+                    <span>XeLaTeX · Local WASM</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                id="logs-btn"
+                class="tb-btn logs-btn"
+                data-act="toggle-logs"
+                title="Logs and output files"
+              >
+                <i data-i="logs" data-size="15"></i>
+                <span id="err-badge" class="badge badge-err" hidden>0</span>
+                <span id="warn-badge" class="badge badge-warn" hidden>0</span>
+              </button>
+
+              <button
+                class="tb-btn icon-only"
+                data-act="download"
+                title="Download PDF"
+                aria-label="Download PDF"
+              >
+                <i data-i="download" data-size="15"></i>
+              </button>
+            </div>
+
+            <div class="toolbar-right pdf-controls">
+              <div class="page-nav">
+                <button
+                  class="tb-btn icon-only"
+                  data-act="prev"
+                  title="Previous page"
+                >
+                  <i data-i="left" data-size="14"></i>
+                </button>
+                <input
+                  id="page-input"
+                  type="text"
+                  inputmode="numeric"
+                  value="1"
+                  aria-label="Current page"
+                />
+                <span class="muted">/</span>
+                <span id="pages">1</span>
+                <button
+                  class="tb-btn icon-only"
+                  data-act="next"
+                  title="Next page"
+                >
+                  <i data-i="right" data-size="14"></i>
+                </button>
+              </div>
+              <span class="tb-sep"></span>
+              <div class="zoom-nav">
+                <button
+                  class="tb-btn icon-only"
+                  data-act="minus"
+                  title="Zoom out"
+                >
+                  <i data-i="minus" data-size="14"></i>
+                </button>
+                <button
+                  id="zoom"
+                  class="tb-btn zoom-label"
+                  data-act="fit"
+                  title="Fit width"
+                >
+                  100%
+                </button>
+                <button
+                  class="tb-btn icon-only"
+                  data-act="plus"
+                  title="Zoom in"
+                >
+                  <i data-i="plus" data-size="14"></i>
+                </button>
+                <button
+                  class="tb-btn icon-only"
+                  data-act="fit"
+                  title="Fit page width"
+                >
+                  <i data-i="fit" data-size="14"></i>
+                </button>
+              </div>
+              <button
+                class="tb-btn icon-only"
+                data-act="toggle-pdf-expand"
+                title="Toggle fullscreen PDF"
+                aria-label="Toggle fullscreen PDF"
+              >
+                <i data-i="expand" data-size="14"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Subtle Compiling Progress Banner -->
+          <div id="compile-banner" class="compile-banner" hidden>
+            <span class="spinner"></span>
+            <span id="compile-banner-text">Compiling…</span>
+          </div>
+
+          <!-- Overleaf-style Non-Fatal Error Bar above PDF (when PDF built with errors) -->
+          <div id="pdf-error-bar" class="pdf-error-bar" hidden>
+            <span id="pdf-error-bar-text"></span>
+            <button class="pdf-error-bar-btn" data-act="open-logs-errors">
+              View all errors
+            </button>
+          </div>
+
+          <!-- Continuous Multi-Page PDF Viewport -->
+          <div id="paper-area" class="paper-area">
+            <div id="pages-container" class="pages-container"></div>
+            <div id="empty" class="empty-pdf" hidden>
+              <i data-i="book" data-size="28"></i>
+              <p>No PDF compiled yet.</p>
+              <button class="btn-green" data-act="compile">
+                Recompile document
+              </button>
+            </div>
+          </div>
+
+          <!-- Overleaf Logs & Output Files Panel -->
+          <div id="logs-panel" class="logs-panel" hidden>
+            <div class="logs-head">
+              <button class="btn-ghost" data-act="close-logs">
+                <i data-i="left" data-size="14"></i>
+                <span>Back to PDF</span>
+              </button>
+              <div id="logs-summary" class="logs-summary"></div>
+              <div class="logs-actions">
+                <button
+                  id="raw-logs-toggle"
+                  class="btn-ghost"
+                  data-act="toggle-raw-logs"
+                >
+                  View raw logs
+                </button>
+                <button
+                  class="btn-ghost icon-only"
+                  data-act="copy-log"
+                  title="Copy log"
+                >
+                  <i data-i="clipboard" data-size="14"></i>
+                </button>
+                <button
+                  class="btn-ghost icon-only"
+                  data-act="download-log"
+                  title="Download .log"
+                >
+                  <i data-i="download" data-size="14"></i>
+                </button>
+              </div>
+            </div>
+            <div id="logs-cards" class="logs-cards"></div>
+            <pre id="logs-raw" class="logs-raw" hidden></pre>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Slim Status Footer -->
+      <footer id="statusbar">
+        <div class="status-left">
+          <span class="status-dot green" id="status-dot"></span>
+          <span id="status" role="status">Ready</span>
+          <span class="status-sep">·</span>
+          <span class="status-muted">XeLaTeX (Local WASM)</span>
+          <span id="auto-pill" class="status-pill" hidden>Auto-compile ON</span>
+        </div>
+        <div class="status-right">
+          <span id="status-file" class="status-muted">main.tex</span>
+          <span class="status-sep">·</span>
+          <span id="file-type">LaTeX</span>
+          <span class="status-sep">·</span>
+          <span id="position">Ln 1, Col 1</span>
+          <span class="status-sep">·</span>
+          <button
+            class="status-link"
+            data-act="word-count"
+            id="word-count-status"
+            title="Open Word Count"
+          >
+            0 words
+          </button>
+          <span class="status-sep">·</span>
+          <span>UTF-8</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Overleaf Left Slide-out Menu Drawer (Editor) -->
+    <div
+      id="menu-backdrop"
+      class="menu-backdrop"
+      data-act="close-menu"
+      hidden
+    ></div>
+    <aside id="menu-drawer" class="menu-drawer" aria-label="Project Menu" hidden>
+      <div class="menu-head">
+        <div class="menu-brand">
+          <img src="/mark.svg" alt="" />
+          <span>OpenTeX</span>
+        </div>
+        <button class="tree-btn" data-act="close-menu" aria-label="Close menu">
+          <i data-i="x" data-size="16"></i>
+        </button>
+      </div>
+
+      <div class="menu-body">
+        <div class="menu-section">
+          <div class="menu-label">Download</div>
+          <div class="menu-download-grid">
+            <button class="menu-dl-card" data-act="export">
+              <i data-i="zip" data-size="20"></i>
+              <span>Source</span>
+            </button>
+            <button class="menu-dl-card" data-act="download">
+              <i data-i="download" data-size="20"></i>
+              <span>PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <div class="menu-label">Actions</div>
+          <button class="menu-action-row" data-act="go-home">
+            <i data-i="home" data-size="15"></i>
+            <span>All Projects</span>
+          </button>
+          <button class="menu-action-row" data-act="word-count">
+            <i data-i="file" data-size="15"></i>
+            <span>Word Count</span>
+          </button>
+          <button class="menu-action-row" data-act="copy-project">
+            <i data-i="copy" data-size="15"></i>
+            <span>Copy Project</span>
+          </button>
+          <button class="menu-action-row" data-act="keys">
+            <i data-i="keyboard" data-size="15"></i>
+            <span>Hotkeys &amp; Shortcuts</span>
+          </button>
+        </div>
+
+        <div class="menu-section">
+          <div class="menu-label">Settings</div>
+          <div class="menu-setting">
+            <span>Compiler</span>
+            <span class="menu-val">XeLaTeX</span>
+          </div>
+          <label class="menu-setting">
+            <span>Main document</span>
+            <select id="menu-main-file"></select>
+          </label>
+          <label class="menu-setting">
+            <span>Auto-compile</span>
+            <select id="menu-autocompile">
+              <option value="off">Off</option>
+              <option value="on">On</option>
+            </select>
+          </label>
+          <label class="menu-setting">
+            <span>Editor theme</span>
+            <select id="menu-theme">
+              <option value="light">Overleaf Light</option>
+              <option value="dark">Overleaf Dark</option>
+            </select>
+          </label>
+          <label class="menu-setting">
+            <span>Font size</span>
+            <select id="menu-font-size">
+              <option value="11">11 px</option>
+              <option value="12">12 px</option>
+              <option value="13">13 px</option>
+              <option value="14">14 px</option>
+              <option value="15">15 px</option>
+              <option value="16">16 px</option>
+              <option value="18">18 px</option>
+              <option value="20">20 px</option>
+            </select>
+          </label>
+          <label class="menu-setting">
+            <span>Line numbers</span>
+            <select id="menu-numbers">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label class="menu-setting">
+            <span>Word wrap</span>
+            <select id="menu-wrap">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label class="menu-setting">
+            <span>Auto-close brackets</span>
+            <select id="menu-brackets">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Floating Context Menu (File Tree & Account) -->
+    <div id="context-menu" class="context-menu" role="menu" hidden></div>
+
+    <!-- Modal Dialog -->
+    <dialog id="dialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button class="tb-btn icon-only" data-act="close-dialog" title="Close">
+          <i data-i="x" data-size="16"></i>
+        </button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" multiple id="upload-input" hidden />
+    <input type="file" accept=".zip" id="upload-zip-input" hidden />
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
