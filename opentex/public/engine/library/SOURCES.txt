@@ -1,0 +1,15 @@
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-base_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-latex-base_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-latex-recommended_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-pictures_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-xetex_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-base/texlive-fonts-recommended_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-latex-extra_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-science_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-plain-generic_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-publishers_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-humanities_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-extra/texlive-bibtex-extra_2019.202000218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/t/texlive-lang/texlive-lang-other_2019.20200218-1_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/l/lmodern/lmodern_2.004.5-6_all.deb
+https://mirrors.edge.kernel.org/ubuntu/pool/universe/l/lmodern/fonts-lmodern_2.004.5-6_all.deb

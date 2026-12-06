@@ -1,3 +1,5 @@
+import { buildKey } from './build-key.js'
+import './offline.js'
 import './style.css'
 import { fillIcons, icon, googleIcon } from './icons.js'
 import { makeEditor } from './editor.js'
@@ -130,7 +132,6 @@ let editor
 let currentView = 'dashboard' // 'dashboard' | 'editor'
 let busy = false
 let compileQueued = false
-let lastCompileStart = 0
 let autoCompileTimer = null
 let log = 'Compiler ready. Click Recompile or press ' + shortcutCompile + '.'
 let parsedLog = { errors: 0, warnings: 0, items: [] }
@@ -177,6 +178,7 @@ let typingSaveTimer = null
 
 function saveSoon(skipCloud = false) {
   clearTimeout(typingSaveTimer)
+  typingSaveTimer = null
   savePending = true
   const pillText = $('save')?.querySelector('span')
   if (pillText) pillText.textContent = 'Saving…'
@@ -207,7 +209,7 @@ function saveSoon(skipCloud = false) {
 }
 
 function scheduleCloudPush() {
-  if (!getCurrentUser() || !hasActiveToken()) return
+  if (!navigator.onLine || !getCurrentUser() || !hasActiveToken()) return
   clearTimeout(cloudSyncTimer)
   cloudSyncTimer = setTimeout(() => {
     pushWorkspaceNow()
@@ -1281,14 +1283,14 @@ async function renderBinaryAsset(path, bytes) {
     img.alt = name
     img.onload = () => {
       const extra = $('asset-extra')
-      if (extra) extra.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`
+      if (extra && stage.isConnected) extra.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`
     }
     stage.appendChild(img)
   } else if (isPdf) {
     stage.textContent = 'Rendering PDF preview…'
     try {
       const { canvas, numPages } = await renderAssetPdf(bytes, viewer)
-      if (project.active === path) {
+      if (project?.active === path && stage.isConnected) {
         stage.replaceChildren(canvas)
         const extra = $('asset-extra')
         if (extra)
@@ -2011,12 +2013,11 @@ function setLogsOpen(open) {
 async function compileProject(options = {}) {
   if (!project || currentView !== 'editor') return
   if (busy) {
-    compileQueued = true
+    compileQueued = project.id
     return
   }
   busy = true
   compileQueued = false
-  lastCompileStart = Date.now()
   clearTimeout(autoCompileTimer)
 
   const compileBtn = $('compile')
@@ -2035,6 +2036,7 @@ async function compileProject(options = {}) {
   setStatus(`Compiling ${mainFile}…`, 'amber')
   log = `Starting XeLaTeX on ${mainFile}…`
   const lines = [log]
+  let needsSave = true
 
   function report(msg) {
     const s = String(msg)
@@ -2048,6 +2050,17 @@ async function compileProject(options = {}) {
   }
 
   try {
+    const key = await buildKey(files, mainFile, data.fastDraft, data.stopOnFirstError)
+    if (!options.fresh && key && p.pdf && p.compiledKey === key) {
+      needsSave = p.dirty
+      p.dirty = p.mainFile !== mainFile || Object.keys(p.files).length !== Object.keys(files).length ||
+        Object.keys(files).some(path => p.files[path] !== files[path])
+      if (p === project) {
+        log = p.log
+        setStatus(p.dirty ? 'Changes to compile' : 'PDF up to date', p.dirty ? 'blue' : 'green')
+      }
+      return
+    }
     const r = await compile(files, report, mainFile, {
       ...options,
       projectId: p.id,
@@ -2055,9 +2068,10 @@ async function compileProject(options = {}) {
       stopOnFirstError: Boolean(data?.stopOnFirstError),
     })
     p.log = String(r.log || r.error || lines.join('\n'))
-    parsedLog = parseLatexLog(p.log, p.files, mainFile, r.collectedErrors || [])
+    if (p === project) parsedLog = parseLatexLog(p.log, files, mainFile, r.collectedErrors || [])
 
     if (!r.success || !r.pdf) {
+      p.compiledKey = null
       if (p === project) {
         log = p.log
         updateLogBadges()
@@ -2073,7 +2087,9 @@ async function compileProject(options = {}) {
     }
 
     p.pdf = r.pdf
+    p.compiledKey = r.hasErrors ? null : key
     p.dirty =
+      p.mainFile !== mainFile ||
       Object.keys(files).length !== Object.keys(p.files).length ||
       Object.keys(files).some((path) => p.files[path] !== files[path])
 
@@ -2103,6 +2119,7 @@ async function compileProject(options = {}) {
       if (window.innerWidth <= 720) setMobileTab('pdf')
     }
   } catch (e) {
+    p.compiledKey = null
     p.log = lines.join('\n') + '\n! ' + e.message
     if (p === project) {
       log = p.log
@@ -2113,25 +2130,25 @@ async function compileProject(options = {}) {
     }
   } finally {
     banner.hidden = true
-    await saveSoon()
+    if (needsSave) await saveSoon()
     busy = false
     compileBtn.disabled = false
     compileBtn.classList.remove('compiling')
     compileBtn.querySelector('.recompile-label').textContent = 'Recompile'
 
     if (compileQueued) {
+      const queuedProject = compileQueued
       compileQueued = false
-      compileProject()
+      if (project?.id === queuedProject) compileProject()
     }
   }
 }
 
 function saveAndCompile() {
   if (!project || currentView !== 'editor') return
-  saveSoon()
-  if (Date.now() - lastCompileStart < 120) return
+  if (typingSaveTimer) saveSoon()
   if (busy) {
-    compileQueued = true
+    compileQueued = project.id
     setStatus('Compile queued…', 'amber')
     return
   }
@@ -2158,22 +2175,15 @@ async function exportProject(p) {
         typeof value === 'string' ? strToU8(value) : value,
       ]),
     )
-    if (
-      Object.values(p.files).some(
-        (value) =>
-          typeof value === 'string' && value.includes('NotoSerifBengali.ttf'),
-      ) &&
-      !files['NotoSerifBengali.ttf']
-    ) {
-      const response = await fetch('/fonts/NotoSerifBengali.ttf')
-      if (response.ok) {
-        files['NotoSerifBengali.ttf'] = new Uint8Array(
-          await response.arrayBuffer(),
-        )
-        const lic = await fetch('/fonts/NotoSerifBengali-LICENSE.txt')
-        if (lic.ok)
-          files['NotoSerifBengali-LICENSE.txt'] = strToU8(await lic.text())
-      }
+    for (const [filename,license,pattern] of [
+      ['NotoSerifBengali.ttf','NotoSerifBengali-LICENSE.txt',/NotoSerifBengali/i],
+      ['kalpurush.ttf','Kalpurush-LICENSE.txt',/kalpurush/i],
+    ]) {
+      if (files[filename] || !Object.values(p.files).some(v => typeof v==='string' && pattern.test(v))) continue
+      const [font,notice] = await Promise.all([fetch('/fonts/'+filename),fetch('/fonts/'+license)])
+      if(!font.ok || !notice.ok) throw Error('Could not export '+filename)
+      files[filename]=new Uint8Array(await font.arrayBuffer())
+      files[license]=strToU8(await notice.text())
     }
     const url = URL.createObjectURL(
       new Blob([zipSync(files)], { type: 'application/zip' }),
@@ -2236,7 +2246,7 @@ function setProject(p) {
   project = p
   data.active = p.id
   // Eagerly pre-warm XeLaTeX & dvipdfm WASM workers + prefetch uncached packages in background
-  setTimeout(() => warmCompiler(p.files), 80)
+  warmCompiler()
   editor.reset()
   closedFolders.clear()
   inlineRenameTarget = null
@@ -3395,6 +3405,10 @@ function showEditorToast(notes) {
 // =========================================================
 // BOOTSTRAP (Starts on Home Page '/' unless deep-linked '/project/:id')
 // =========================================================
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && typingSaveTimer) saveSoon()
+})
+window.addEventListener('pagehide', () => { if (typingSaveTimer) saveSoon() })
 try {
   const savedUser = restoreSavedUser()
   data = await loadProjects(savedUser ? savedUser.sub : 'guest')
@@ -3447,7 +3461,7 @@ try {
   }
 
   // If previously signed in with Google, silently refresh cloud sync in background
-  if (savedUser) {
+  if (savedUser && navigator.onLine) {
     cloudStatus = 'needs-auth'
     renderAccountUI()
     syncWithGoogleCloud(false)

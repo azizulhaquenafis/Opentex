@@ -274,7 +274,7 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
   const isFullDoc = Boolean(docBeginMatch)
   const looksLikePreamble =
     isFullDoc ||
-    /\\(?:documentclass|usepackage|babelprovide|babelfont|IfFontExistsTF|setmainfont|newfontfamily|setdefaultlanguage)\b/.test(
+    /\\(?:documentclass|usepackage|babelprovide|babelfont|IfFontExistsTF|setmainfont|newfontfamily|setdefaultlanguage|pgfplotsset)\b/.test(
       text,
     )
 
@@ -391,39 +391,6 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
     },
   )
 
-  // 4. Fix \usepackage{polyglossia} when used with Bangla
-  if (
-    hasBangla &&
-    /\\usepackage(?:\s*\[[^\]]*\])?\s*\{polyglossia\}/.test(preamble)
-  ) {
-    preamble = replaceUncommented(
-      preamble,
-      /\\usepackage(?:\s*\[[^\]]*\])?\s*\{polyglossia\}/g,
-      (match, offset) => {
-        needsBanglaFontspec = true
-        replacedBabelOrPoly = true
-        notes.push('Adapted polyglossia Bangla setup for XeLaTeX')
-        return safeDisableReplacement(
-          preamble,
-          offset,
-          match.length,
-          'Adapted polyglossia for XeLaTeX',
-        )
-      },
-    )
-    preamble = replaceUncommented(
-      preamble,
-      /\\(?:setdefaultlanguage|setmainlanguage|setotherlanguage|setotherlanguages)(?:\s*\[[^\]]*\])?\s*\{[^}]*\}/g,
-      (match, offset) =>
-        safeDisableReplacement(
-          preamble,
-          offset,
-          match.length,
-          'Adapted polyglossia language setting',
-        ),
-    )
-  }
-
   // 5. Fix \usepackage{latexbangla}
   preamble = replaceUncommented(
     preamble,
@@ -455,7 +422,7 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
     },
   )
 
-  // 7. Comment out pdfLaTeX inputenc & conflicting T1 fontenc
+  // 7. Comment out pdfLaTeX inputenc, listingsutf8, & conflicting T1 fontenc
   preamble = replaceUncommented(
     preamble,
     /\\usepackage\s*\[[^\]]*utf8[^\]]*\]\s*\{inputenc\}/gi,
@@ -469,6 +436,37 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
       )
     },
   )
+
+  preamble = replaceUncommented(
+    preamble,
+    /\\usepackage(?:\s*\[[^\]]*\])?\s*\{listingsutf8\}/g,
+    (match, offset) => {
+      notes.push('Replaced pdfLaTeX-only listingsutf8 with listings')
+      const hasListings = /\\usepackage(?:\s*\[[^\]]*\])?\s*\{listings\}/.test(
+        preamble,
+      )
+      return hasListings
+        ? safeDisableReplacement(
+            preamble,
+            offset,
+            match.length,
+            'Removed pdfLaTeX-only listingsutf8 (listings already loaded)',
+          )
+        : '\\usepackage{listings}'
+    },
+  )
+
+  // 7b. Clamp pgfplots compat > 1.16 (SwiftLaTeX bundles pgfplots 1.16)
+  if (/\\pgfplotsset\b/.test(preamble)) {
+    preamble = replaceUncommented(
+      preamble,
+      /(\bcompat\s*=\s*)(1\.(?:1[7-9]|[2-9]\d)|[2-9]\.\d+)\b/g,
+      (match, offset, prefix, ver) => {
+        notes.push(`Adjusted pgfplots compat=${ver} to compat=1.16`)
+        return `${prefix}1.16`
+      },
+    )
+  }
 
   if (
     hasBangla ||
@@ -500,6 +498,10 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
       const mergedOpts = [optBefore, optAfter].filter(Boolean).join(', ')
       const isBanglaFamily = /\\bengalifont\b/i.test(cmd)
 
+      if (fontLower === 'kalpurush' || fontLower === 'kalpurush.ttf') {
+        return cmd + '[' + (stripHarfBuzzOption(mergedOpts) || 'Script=Bengali') + ']{kalpurush.ttf}'
+      }
+      if (projectFontFiles.has(fontLower) && fontLower !== 'notoserifbengali.ttf') return match
       if (BANGLA_FONT_NAMES.has(fontLower) || (isBanglaFamily && fontLower !== 'notoserifbengali.ttf')) {
         notes.push(`Mapped font "${fontClean}" to NotoSerifBengali.ttf`)
         return `${cmd}${BANGLA_FONT_SPEC}`
@@ -557,7 +559,7 @@ export function fixLatexForXelatex(source, projectFiles = {}) {
     /\\(?:IfFontExistsTF|IfFontExistsT|IfFontExistsF|setmainfont|setsansfont|setmonofont|newfontfamily|defaultfontfeatures)\b/.test(
       preamble,
     )
-  const alreadyHasNoto = /NotoSerifBengali\.ttf/i.test(preamble)
+  const alreadyHasNoto = /(?:NotoSerifBengali|kalpurush)\.ttf/i.test(preamble) || (usesFontspecMacro && [...projectFontFiles].some(path => preamble.toLowerCase().includes('{'+path+'}')))
 
   const docClassRe =
     /(^|\n)([ \t]*\\documentclass(?:\s*\[[^\]]*\])?\s*\{[^}]+\}[ \t]*)/

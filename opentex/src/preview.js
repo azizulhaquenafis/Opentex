@@ -1,7 +1,11 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
-GlobalWorkerOptions.workerSrc = workerUrl
+let pdfjs
+async function readDocument(options) {
+  const library = await (pdfjs ??= import('pdfjs-dist'))
+  library.GlobalWorkerOptions.workerSrc = workerUrl
+  return library.getDocument(options).promise
+}
 
 const el = (id) => document.getElementById(id)
 
@@ -60,6 +64,7 @@ async function renderSinglePage(p, wrap, targetWidth, gen) {
   if (!doc || gen !== renderGen || renderedPages.has(p) || activeTasks.has(p)) {
     return
   }
+  renderedPages.add(p)
   try {
     const page = await doc.getPage(p)
     if (gen !== renderGen || !doc) return
@@ -80,13 +85,14 @@ async function renderSinglePage(p, wrap, targetWidth, gen) {
     const task = page.render({ canvas, viewport })
     activeTasks.set(p, task)
     await task.promise
-    activeTasks.delete(p)
-
     if (gen !== renderGen) return
+    activeTasks.delete(p)
     wrap.style.minHeight = ''
     wrap.replaceChildren(canvas)
     renderedPages.add(p)
   } catch (e) {
+    if (gen !== renderGen) return
+    renderedPages.delete(p)
     activeTasks.delete(p)
     if (e?.name !== 'RenderingCancelledException') {
       console.warn('PDF page render error:', e)
@@ -224,11 +230,14 @@ export async function showPdf(bytes, preserveState = false) {
   await previous?.loadingTask.destroy()
   if (id !== version) return
 
-  const loaded = await getDocument({
+  const loaded = await readDocument({
     data: bytes.slice(),
     isEvalSupported: false,
     useSystemFonts: true,
-  }).promise
+    standardFontDataUrl: '/pdfjs/standard_fonts/',
+    cMapUrl: '/pdfjs/cmaps/', cMapPacked: true,
+    wasmUrl: '/pdfjs/wasm/', iccUrl: '/pdfjs/iccs/',
+  })
 
   if (id !== version) {
     await loaded.loadingTask.destroy()
@@ -285,11 +294,14 @@ export function pdfAction(act, name, value) {
 }
 
 export async function renderAssetPdf(bytes, targetEl) {
-  const loaded = await getDocument({
+  const loaded = await readDocument({
     data: bytes.slice(),
     isEvalSupported: false,
     useSystemFonts: true,
-  }).promise
+    standardFontDataUrl: '/pdfjs/standard_fonts/',
+    cMapUrl: '/pdfjs/cmaps/', cMapPacked: true,
+    wasmUrl: '/pdfjs/wasm/', iccUrl: '/pdfjs/iccs/',
+  })
   try {
     const page = await loaded.getPage(1)
     const baseVp = page.getViewport({ scale: 1 })

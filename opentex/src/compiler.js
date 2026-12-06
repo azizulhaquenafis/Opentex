@@ -1,119 +1,35 @@
-// SwiftLaTeX v20022022 runs XeTeX and xdvipdfmx in separate Web Workers.
-// Enhanced with:
-// - Persistent IndexedDB TeX Live package & 404 cache (shared across xetex + dvipdfm + reloads)
-// - Optional pre-bundled common packages archive (/engine/packages.zip) for instant TikZ/tcolorbox/etc.
-// - Eager background worker pre-warming (warmCompiler)
-// - Incremental /work file syncing (preserves .aux between edits just like Overleaf!)
-// - Overleaf-style iterative multi-error recovery & static structural linter
-import { unzipSync, strFromU8 } from 'fflate'
-import { get as idbGet, set as idbSet } from 'idb-keyval'
+// Both engines and the indexed package library run on this origin.
+import { get as idbGet } from 'idb-keyval'
 import { fixLatexForXelatex } from './latex-autofix.js'
-import { prefetchMissingPackages } from './tex-prefetch.js'
-
-const endpoint = 'https://texlive.texlyre.org/'
-const TEX_CACHE_DB_KEY = 'opentex-texcache-v1'
 
 let engines = null
-let font = null
-let starterPromise = null
-let idbCache = null
-let idbSaveTimer = null
+const fontPromises = new Map()
 let lastProjectKey = null
+let legacyCachePromise
 
-async function loadZipBundle(url) {
-  const r = await fetch(url)
-  if (!r.ok) return null
-  const archive = unzipSync(new Uint8Array(await r.arrayBuffer()))
-  if (!archive['index.json']) return null
-  const lookups = JSON.parse(strFromU8(archive['index.json']))
-  const files = Object.fromEntries(
-    Object.entries(archive)
-      .filter(([path]) => path.startsWith('files/'))
-      .map(([path, bytes]) => [path.slice(6), bytes]),
-  )
-  return { files, lookups }
-}
-
-async function starterResources() {
-  const bundle = await loadZipBundle('/engine/starter.zip')
-  if (!bundle) throw Error('Could not load the TeX starter packages.')
-  return bundle
-}
-
-async function loadPersistedTexCache() {
-  if (idbCache) return idbCache
-  try {
-    const stored = await idbGet(TEX_CACHE_DB_KEY)
-    if (stored && stored.files && stored.lookups) {
-      idbCache = stored
-      return idbCache
-    }
-  } catch {
-    /* ignore IndexedDB errors */
+function loadFont(name) {
+  if (!fontPromises.has(name)) {
+    fontPromises.set(name,fetch('/fonts/'+name).then(async response => {
+      if (!response.ok) throw Error('Could not read the bundled font '+name)
+      return new Uint8Array(await response.arrayBuffer())
+    }).catch(error => {fontPromises.delete(name);throw error}))
   }
-  idbCache = { files: {}, lookups: {} }
-  return idbCache
-}
-
-function persistNewTexCache(newCache) {
-  if (!newCache || !newCache.count) return
-  if (!idbCache) idbCache = { files: {}, lookups: {} }
-  Object.assign(idbCache.files, newCache.files || {})
-  Object.assign(idbCache.lookups, newCache.lookups || {})
-  clearTimeout(idbSaveTimer)
-  idbSaveTimer = setTimeout(() => {
-    idbSet(TEX_CACHE_DB_KEY, idbCache).catch(() => {})
-  }, 400)
-}
-
-async function loadBanglaFont() {
-  if (font) return font
-  const r = await fetch('/fonts/NotoSerifBengali.ttf')
-  if (!r.ok) throw Error('Could not load the Bangla font.')
-  font = new Uint8Array(await r.arrayBuffer())
-  return font
+  return fontPromises.get(name)
 }
 
 class TexWorker {
   constructor(engine) {
     this.engine = engine
-    this.worker = new Worker('/engine/bootstrap.js?engine=' + engine)
+    this.worker = new Worker('/engine/' + engine + '-worker.js')
     this.loadedFiles = new Map() // path -> string | Uint8Array reference
     this.createdDirs = new Set()
-    this.onProgress = null
-
-    this.worker.addEventListener('message', (e) => {
-      if (e.data?.cmd === 'dlprogress' && this.onProgress) {
-        this.onProgress(e.data)
-      }
-    })
-
     this.ready = this.waitFor(undefined).then(async () => {
-      const [starter, persisted] = await Promise.all([
-        (starterPromise ??= starterResources()),
-        loadPersistedTexCache(),
-      ])
-      await this.prime(starter)
-      if (
-        persisted &&
-        (Object.keys(persisted.files).length ||
-          Object.keys(persisted.lookups).length)
-      ) {
-        await this.prime(persisted)
-      }
-      this.worker.postMessage({ cmd: 'settexliveurl', url: endpoint })
+      // Keep custom packages downloaded by older versions available offline.
+      const old = await (legacyCachePromise ??= idbGet('opentex-texcache-v1').catch(() => null))
+      const ready = this.waitFor('initialize')
+      this.worker.postMessage({ cmd: 'initialize', legacy: old })
+      await ready
     })
-  }
-
-  prime(bundle) {
-    if (!bundle) return Promise.resolve()
-    const done = this.waitFor('prime')
-    this.worker.postMessage({
-      cmd: 'prime',
-      files: bundle.files,
-      lookups: bundle.lookups,
-    })
-    return done
   }
 
   waitFor(command, allowFailed = false) {
@@ -142,7 +58,7 @@ class TexWorker {
         cleanup()
         reject(
           new Error(
-            'Compilation timed out. Check your network connection and recompile.',
+            'Compilation timed out. Check the document for a loop and recompile.',
           ),
         )
       }, 240000)
@@ -186,45 +102,19 @@ class TexWorker {
     }
   }
 
-  run(cmd, file, onProgress) {
-    this.onProgress = onProgress || null
-    const result = this.waitFor('compile', true).finally(() => {
-      this.onProgress = null
-    })
+  run(cmd, file) {
+    const result = this.waitFor('compile', true)
     this.worker.postMessage({ cmd: 'setmainfile', url: file })
     this.worker.postMessage({ cmd })
     return result
   }
 }
 
-/**
- * Eagerly pre-warm both WASM engines, starter.zip, IndexedDB cache,
- * NotoSerifBengali.ttf, and parallel-prefetch any uncached packages used in `files`!
- */
-export function warmCompiler(files = null) {
-  if (!engines) {
-    engines = [new TexWorker('xetex'), new TexWorker('dvipdfm')]
-  }
-  loadBanglaFont().catch(() => {})
-  return Promise.all(engines.map((e) => e.ready))
-    .then(async () => {
-      if (!files || !engines) return
-      const starter = await (starterPromise ??= starterResources())
-      const knownLookups = {
-        ...(starter?.lookups || {}),
-        ...(idbCache?.lookups || {}),
-      }
-      const prefetched = await prefetchMissingPackages(
-        files,
-        endpoint,
-        knownLookups,
-      )
-      if (prefetched && prefetched.count && engines) {
-        persistNewTexCache(prefetched)
-        await Promise.all(engines.map((e) => e.prime(prefetched)))
-      }
-    })
-    .catch(() => {})
+export function warmCompiler() {
+  if (!engines) engines = [new TexWorker('xetex'), new TexWorker('dvipdfm')]
+  const pending = engines
+  return Promise.all([...pending.map(engine => engine.ready)])
+    .catch(() => { if (engines === pending) resetCompiler() })
 }
 
 export function resetCompiler() {
@@ -395,10 +285,9 @@ export async function compile(
     const [tex, driver] = engines
     await Promise.all([
       ...engines.map((e) => e.ready),
-      loadBanglaFont(),
     ])
 
-    const sources = { 'NotoSerifBengali.ttf': font }
+    const sources = {}
     const adaptNotes = []
     for (const [path, content] of Object.entries(files)) {
       if (typeof content === 'string' && /\.tex$/i.test(path)) {
@@ -409,6 +298,11 @@ export async function compile(
         }
       } else {
         sources[path] = content
+      }
+    }
+    for (const name of ['NotoSerifBengali.ttf','kalpurush.ttf']) {
+      if (!Object.hasOwn(sources,name) && Object.values(sources).some(text => typeof text==='string' && text.toLowerCase().includes(name.toLowerCase()))) {
+        sources[name] = await loadFont(name)
       }
     }
     if (adaptNotes.length) {
@@ -424,44 +318,14 @@ export async function compile(
       }
     }
 
-    const projectKey = options.projectId || mainFile
+    const projectKey = JSON.stringify([options.projectId || '', mainFile])
     const shouldFlush = Boolean(options.fresh) || lastProjectKey !== projectKey
     lastProjectKey = projectKey
-
-    // Parallel HTTP/2 prefetch of any uncached TeX Live packages (TikZ, tcolorbox, etc.)
-    // BEFORE launching synchronous XeTeX — cuts cold compile time by 5x-8x!
-    const starter = await (starterPromise ??= starterResources())
-    const knownLookups = {
-      ...(starter?.lookups || {}),
-      ...(idbCache?.lookups || {}),
-    }
-    const prefetched = await prefetchMissingPackages(
-      sources,
-      endpoint,
-      knownLookups,
-      report,
-    )
-    if (prefetched && prefetched.count) {
-      persistNewTexCache(prefetched)
-      await Promise.all([tex.prime(prefetched), driver.prime(prefetched)])
-    }
-
-    const dlReporter = ({ count, file }) => {
-      report(`Caching extra TeX file (${count}: ${file})…`)
-    }
 
     const working = { ...sources }
     tex.syncFiles(working, shouldFlush)
     report(`Running XeLaTeX on ${mainFile}…`)
-    let output = await tex.run('compilelatex', mainFile, dlReporter)
-
-    // Persist & share newly fetched TeX Live files with dvipdfm + IndexedDB
-    const shareCache = async (newCache) => {
-      if (!newCache || !newCache.count) return
-      persistNewTexCache(newCache)
-      await driver.prime(newCache).catch(() => {})
-    }
-    await shareCache(output.newCache)
+    let output = await tex.run('compilelatex', mainFile)
 
     const collectedErrorLogs = []
     const collectedErrors = []
@@ -520,8 +384,7 @@ export async function compile(
           `Found ${collectedErrors.length} ${collectedErrors.length === 1 ? 'error' : 'errors'} — scanning remaining lines…`,
         )
         tex.syncFiles(working, false)
-        output = await tex.run('compilelatex', mainFile, dlReporter)
-        await shareCache(output.newCache)
+        output = await tex.run('compilelatex', mainFile)
       }
     }
 
@@ -553,19 +416,17 @@ export async function compile(
       }
     }
 
-    // Second pass ONLY when references/citations/longtable actually require it
-    // (because .aux is preserved across incremental compiles, edits skip pass 2!)
-    if (
-      collectedErrors.length === 0 &&
-      !options.fastDraft &&
-      /Rerun to get|undefined references|Citation .* undefined|Label\(s\) may have changed|Table widths have changed/i.test(
-        output.log,
-      )
-    ) {
-      report('Finalizing references & table widths (pass 2)…')
-      const second = await tex.run('compilelatex', mainFile, dlReporter)
-      await shareCache(second.newCache)
-      if (second.ok && second.pdf) output = second
+    // Run only the additional passes required by bibliography and label changes.
+    const rerun = /Rerun to get|undefined references|Citation .* undefined|Label\(s\) may have changed|Table widths have changed/i
+    if (!options.fastDraft && !collectedErrors.length && !output.hasErrors) {
+      for (let pass=2; pass<=4 && (output.bibliographyChanged || rerun.test(output.log)); pass++) {
+        report('Resolving references (pass '+pass+')…')
+        const next = await tex.run('compilelatex', mainFile)
+        if (!next.ok || !next.pdf) return {success:false, hasErrors:true, log:next.log, error:'Reference pass failed.'}
+        const stable = !next.bibliographyChanged && next.log===output.log
+        output=next
+        if (stable || output.hasErrors) break
+      }
     }
 
     const xdvName = mainFile.toLowerCase().endsWith('.tex')
@@ -579,12 +440,7 @@ export async function compile(
     }
     driver.syncFiles(driverFiles, shouldFlush)
     report('Generating PDF…')
-    const pdf = await driver.run('compilepdf', xdvName, dlReporter)
-    if (pdf.newCache && pdf.newCache.count) {
-      persistNewTexCache(pdf.newCache)
-      await tex.prime(pdf.newCache).catch(() => {})
-    }
-
+    const pdf = await driver.run('compilepdf', xdvName)
     const errorPrefix = collectedErrorLogs.length
       ? collectedErrorLogs.join('\n\n') + '\n\n--- Final recovered pass ---\n'
       : ''
@@ -665,11 +521,12 @@ export function parseLatexLog(
       const line = lines[i]
 
       if (/^!\s+/.test(line)) {
-        const message = line.replace(/^!\s+/, '').trim()
+        const msgParts = [line.replace(/^!\s+/, '')]
         const detailLines = [line]
         let errLine = null
         let j = i + 1
         let hitNextError = false
+        let collectingMsg = line.length >= 78
 
         while (j < lines.length && j <= i + 25) {
           const next = lines[j]
@@ -678,6 +535,19 @@ export function parseLatexLog(
             break
           }
           detailLines.push(next)
+          if (collectingMsg) {
+            if (
+              !next.trim() ||
+              /^l\.\d+|^See the |^Type\s+H|^---/.test(next)
+            ) {
+              collectingMsg = false
+            } else if (/^\([a-zA-Z0-9_-]+\)\s+/.test(next)) {
+              msgParts.push(' ' + next.replace(/^\([a-zA-Z0-9_-]+\)\s+/, '').trim())
+            } else {
+              msgParts.push(next)
+              collectingMsg = next.length >= 78
+            }
+          }
           const lm = next.match(/^l\.(\d+)\s*(.*)$/)
           if (lm) {
             errLine = Number(lm[1])
@@ -697,6 +567,7 @@ export function parseLatexLog(
           j++
         }
 
+        const message = msgParts.join('').replace(/\s+/g, ' ').trim()
         const activeFile = fileStack[fileStack.length - 1] || mainFile
         items.push({
           type: 'error',
@@ -757,7 +628,11 @@ export function parseLatexLog(
           block.push(lines[k])
           k++
         }
-        const joined = block.join(' ')
+        const joined = block
+          .map((b, idx) =>
+            idx > 0 && block[idx - 1].length >= 78 ? b : (idx > 0 ? ' ' : '') + b.trim(),
+          )
+          .join('')
         const lm = joined.match(/on input line (\d+)/i)
         const activeFile = fileStack[fileStack.length - 1] || mainFile
         items.push({
@@ -765,7 +640,7 @@ export function parseLatexLog(
           file: activeFile,
           inProject: knownFiles.has(activeFile),
           line: lm ? Number(lm[1]) : null,
-          message: `${warnMatch[1]} Warning: ${warnMatch[2]}`.trim(),
+          message: joined.replace(/\s+/g, ' ').trim(),
           detail: block.join('\n').trim(),
         })
         i = k - 1
